@@ -1,0 +1,827 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =====================================================================
+         1. إعداد مقاس الورق القياسي A4 بهوامش مضبوطة للترويسة والتذييل
+         ===================================================================== -->
+    <record id="paperformat_spike_a4" model="report.paperformat">
+        <field name="name">Spikelube A4 Arabic RTL</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">28</field>
+        <field name="margin_bottom">18</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">24</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <!-- =====================================================================
+         2. القالب الموحد للرأس والتذييل (Unified Branded Layout)
+         ===================================================================== -->
+    <template id="spike_report_layout">
+        <t t-call="web.basic_layout">
+            <div class="header o_spike_report_header" dir="rtl">
+                <table class="o_spike_header_table">
+                    <tr>
+                        <td style="width: 55%; text-align: right;">
+                            <div class="o_spike_brand_title">SPIKELUBE</div>
+                            <div class="o_spike_brand_sub">نظام إدارة الإنتاج والزيوت والعمليات اللوجستية</div>
+                        </td>
+                        <td style="width: 45%; text-align: left;">
+                            <div class="o_spike_doc_badge">
+                                <t t-esc="report_title or 'تقرير تشغيلي'"/>
+                            </div>
+                            <div style="font-size: 10px; color: #64748b; margin-top: 4px;">
+                                تاريخ الطباعة: <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="page o_spike_report_page" dir="rtl">
+                <t t-out="0"/>
+            </div>
+
+            <div class="footer o_spike_report_footer" dir="rtl">
+                <div style="border-top: 1px solid #cbd5e1; padding-top: 6px; font-size: 10px; color: #64748b;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td style="text-align: right; border: none !important;">
+                                Spikelube Industrial Operations System — مستند معتمد إلكترونياً
+                            </td>
+                            <td style="text-align: left; border: none !important;">
+                                صفحة <span class="page"/> من <span class="topage"/>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- =====================================================================
+         3. تقرير أمر التشغيل والشحن (spike.order)
+         ===================================================================== -->
+    <template id="report_spike_order_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="report_title" t-value="'بيان أمر التشغيل والشحن'"/>
+                <t t-call="spike.spike_report_layout">
+                    <table class="o_spike_info_box">
+                        <tr>
+                            <th>رقم / اسم العملية</th>
+                            <td><strong t-field="doc.name"/></td>
+                            <th>العميل / الجهة</th>
+                            <td><span t-field="doc.contact_id"/></td>
+                        </tr>
+                        <tr>
+                            <th>تاريخ الطلب</th>
+                            <td><span t-field="doc.date"/></td>
+                            <th>حالة الطلب</th>
+                            <td><span class="spike_pill spike_pill_info" t-field="doc.state"/></td>
+                        </tr>
+                        <tr>
+                            <th>تاريخ الجاهزية</th>
+                            <td><span t-field="doc.ready_date"/></td>
+                            <th>موعد التحميل (Cutoff)</th>
+                            <td><strong style="color: #dc2626;" t-field="doc.cutoff_date"/></td>
+                        </tr>
+                        <tr>
+                            <th>تاريخ الحجز</th>
+                            <td colspan="3"><span t-field="doc.booking_date"/></td>
+                        </tr>
+                    </table>
+
+                    <table class="o_spike_kpi_table">
+                        <tr>
+                            <td class="o_spike_kpi_card is_navy">
+                                <div class="kpi_label">إجمالي الطرود / الكراتين</div>
+                                <div class="kpi_value"><span t-field="doc.total_products"/></div>
+                            </td>
+                            <td class="o_spike_kpi_card">
+                                <div class="kpi_label">الوزن الإجمالي (kg)</div>
+                                <div class="kpi_value"><span t-field="doc.total_weight" t-options='{"widget": "float", "precision": 2}'/></div>
+                            </td>
+                            <td class="o_spike_kpi_card is_amber">
+                                <div class="kpi_label">صافي وزن الزيت (kg)</div>
+                                <div class="kpi_value"><span t-field="doc.total_oil_weight" t-options='{"widget": "float", "precision": 2}'/></div>
+                            </td>
+                            <td class="o_spike_kpi_card">
+                                <div class="kpi_label">الحجم الكلي (CBM)</div>
+                                <div class="kpi_value"><span t-field="doc.total_cbm" t-options='{"widget": "float", "precision": 3}'/></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table class="o_spike_data_table">
+                        <thead>
+                            <tr>
+                                <th style="width: 5%;">#</th>
+                                <th style="width: 24%;">المنتج</th>
+                                <th style="width: 10%;">التعبئة</th>
+                                <th style="width: 8%;">الحجم (L)</th>
+                                <th style="width: 9%;">الكمية</th>
+                                <th style="width: 11%;">الوزن (kg)</th>
+                                <th style="width: 13%;">الأبعاد (cm)</th>
+                                <th style="width: 10%;">الحجم CBM</th>
+                                <th style="width: 10%;">وزن الزيت</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="idx" t-value="0"/>
+                            <t t-foreach="doc.order_line_ids" t-as="line">
+                                <t t-set="idx" t-value="idx + 1"/>
+                                <tr>
+                                    <td class="num_cell"><t t-esc="idx"/></td>
+                                    <td class="text_right">
+                                        <strong t-field="line.product_id"/>
+                                        <div style="font-size: 9.5px; color: #64748b;" t-if="line.oil_id">
+                                            الزيت: <span t-field="line.oil_id"/>
+                                        </div>
+                                    </td>
+                                    <td class="text_center"><span t-field="line.product_package"/></td>
+                                    <td class="num_cell"><span t-field="line.volume"/></td>
+                                    <td class="num_cell"><span t-field="line.quantity"/></td>
+                                    <td class="num_cell"><span t-field="line.total_weight" t-options='{"widget": "float", "precision": 2}'/></td>
+                                    <td class="num_cell">
+                                        <t t-if="line.carton_length and line.carton_width and line.carton_height">
+                                            <span t-esc="int(line.carton_length)"/>×<span t-esc="int(line.carton_width)"/>×<span t-esc="int(line.carton_height)"/>
+                                        </t>
+                                        <t t-else="">-</t>
+                                    </td>
+                                    <td class="num_cell"><span t-field="line.line_cbm" t-options='{"widget": "float", "precision": 3}'/></td>
+                                    <td class="num_cell"><span t-field="line.line_oil_weight" t-options='{"widget": "float", "precision": 2}'/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" class="text_right">الإجمالي العام للطلب</td>
+                                <td class="num_cell"><span t-field="doc.total_products"/></td>
+                                <td class="num_cell"><span t-field="doc.total_weight" t-options='{"widget": "float", "precision": 2}'/></td>
+                                <td class="text_center">-</td>
+                                <td class="num_cell"><span t-field="doc.total_cbm" t-options='{"widget": "float", "precision": 3}'/></td>
+                                <td class="num_cell"><span t-field="doc.total_oil_weight" t-options='{"widget": "float", "precision": 2}'/></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="o_spike_notes_box" t-if="doc.notes">
+                        <div class="notes_title">ملاحظات التشغيل والشحن:</div>
+                        <div t-field="doc.notes"/>
+                    </div>
+
+                    <table class="o_spike_signatures">
+                        <tr>
+                            <td>
+                                <div class="sig_title">مسؤول التخطيط والعمليات</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">أمين المخزن والتحميل</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">اعتماد الإدارة</div>
+                                <div class="sig_line">الختم والتوقيع</div>
+                            </td>
+                        </tr>
+                    </table>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_spike_order" model="ir.actions.report">
+        <field name="name">بيان أمر التشغيل والشحن (PDF)</field>
+        <field name="model">spike.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">spike.report_spike_order_document</field>
+        <field name="report_file">spike.report_spike_order_document</field>
+        <field name="print_report_name">'Order_%s' % (object.name)</field>
+        <field name="paperformat_id" ref="spike.paperformat_spike_a4"/>
+        <field name="binding_model_id" ref="model_spike_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- =====================================================================
+         4. بطاقة أمر التصنيع والتشغيل (spike.manufacture)
+         ===================================================================== -->
+    <template id="report_spike_manufacture_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="report_title" t-value="'بطاقة أمر التصنيع والتعبئة'"/>
+                <t t-call="spike.spike_report_layout">
+                    <table class="o_spike_info_box">
+                        <tr>
+                            <th>رقم أمر التصنيع</th>
+                            <td><strong t-field="doc.name"/></td>
+                            <th>الطلب المرتبط</th>
+                            <td><span t-field="doc.order_id"/></td>
+                        </tr>
+                        <tr>
+                            <th>المنتج النهائي</th>
+                            <td><strong t-field="doc.product_id"/></td>
+                            <th>الحالة التشغيلية</th>
+                            <td><span class="spike_pill spike_pill_info" t-field="doc.state"/></td>
+                        </tr>
+                        <tr>
+                            <th>نوع التعبئة والحجم</th>
+                            <td><span t-field="doc.product_package"/> — <span t-field="doc.volume"/> لتر</td>
+                            <th>الوزن الإجمالي (kg)</th>
+                            <td><span t-field="doc.total_weight" t-options='{"widget": "float", "precision": 2}'/></td>
+                        </tr>
+                        <tr>
+                            <th>الزيت الأساسي</th>
+                            <td><span t-field="doc.oil_id"/></td>
+                            <th>إجمالي الزيت المطلوب</th>
+                            <td><strong><span t-field="doc.total_oil_weight" t-options='{"widget": "float", "precision": 2}'/> kg</strong></td>
+                        </tr>
+                    </table>
+
+                    <table class="o_spike_kpi_table">
+                        <tr>
+                            <td class="o_spike_kpi_card is_navy">
+                                <div class="kpi_label">الكمية المطلوبة</div>
+                                <div class="kpi_value"><span t-field="doc.quantity"/></div>
+                            </td>
+                            <td class="o_spike_kpi_card">
+                                <div class="kpi_label">المتاح للإنتاج حالياً</div>
+                                <div class="kpi_value"><span t-field="doc.package_to_production"/></div>
+                            </td>
+                            <td class="o_spike_kpi_card is_amber">
+                                <div class="kpi_label">المنجز فعلياً</div>
+                                <div class="kpi_value"><span t-field="doc.q_finished"/></div>
+                            </td>
+                            <td class="o_spike_kpi_card is_danger">
+                                <div class="kpi_label">المتبقي للتنفيذ</div>
+                                <div class="kpi_value"><span t-field="doc.q_remaining"/></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div style="font-weight: 700; color: #0b1120; margin: 10px 0 4px 0;">
+                        أولاً: بيان الإكسسوارات ومواد التعبئة المطلوبة (BOM)
+                    </div>
+                    <table class="o_spike_data_table">
+                        <thead>
+                            <tr>
+                                <th style="width: 6%;">#</th>
+                                <th style="width: 32%;">الصنف / المستهلك</th>
+                                <th style="width: 14%;">النوع</th>
+                                <th style="width: 12%;">الكمية المطلوبة</th>
+                                <th style="width: 12%;">الرصيد الفعلي</th>
+                                <th style="width: 12%;">المتاح الصافي</th>
+                                <th style="width: 12%;">حالة التوفر</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="m_idx" t-value="0"/>
+                            <t t-foreach="doc.manufacture_line_ids" t-as="mline">
+                                <t t-set="m_idx" t-value="m_idx + 1"/>
+                                <tr t-attf-class="#{mline.is_zero and 'row_danger' or (mline.check and 'row_warning' or '')}">
+                                    <td class="num_cell"><t t-esc="m_idx"/></td>
+                                    <td class="text_right"><strong t-field="mline.consumable_id"/></td>
+                                    <td class="text_center"><span t-field="mline.consumable_type"/></td>
+                                    <td class="num_cell"><span t-field="mline.consumable_quantity"/></td>
+                                    <td class="num_cell"><span t-field="mline.consumable_stock"/></td>
+                                    <td class="num_cell"><span t-field="mline.available_stock"/></td>
+                                    <td class="text_center">
+                                        <span t-if="mline.is_zero" class="spike_pill spike_pill_danger">نفاد</span>
+                                        <span t-elif="mline.check" class="spike_pill spike_pill_warning">عجز جزئي</span>
+                                        <span t-else="" class="spike_pill spike_pill_success">متوفر</span>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <t t-if="doc.daily_production_ids">
+                        <div style="font-weight: 700; color: #0b1120; margin: 12px 0 4px 0;">
+                            ثانياً: سجل الإنجاز والإنتاج اليومي
+                        </div>
+                        <table class="o_spike_data_table" style="width: 60%;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 15%;">#</th>
+                                    <th style="width: 45%;">التاريخ</th>
+                                    <th style="width: 40%;">الكمية المنفذة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="d_idx" t-value="0"/>
+                                <t t-foreach="doc.daily_production_ids" t-as="dline">
+                                    <t t-set="d_idx" t-value="d_idx + 1"/>
+                                    <tr>
+                                        <td class="num_cell"><t t-esc="d_idx"/></td>
+                                        <td class="text_center"><span t-field="dline.date"/></td>
+                                        <td class="num_cell"><span t-field="dline.quantity"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="2" class="text_right">إجمالي المنفذ</td>
+                                    <td class="num_cell"><span t-field="doc.q_finished"/></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </t>
+
+                    <div class="o_spike_notes_box" t-if="doc.notes">
+                        <div class="notes_title">تعليمات وملاحظات خط الإنتاج:</div>
+                        <div t-field="doc.notes"/>
+                    </div>
+
+                    <table class="o_spike_signatures">
+                        <tr>
+                            <td>
+                                <div class="sig_title">مشرف خط الإنتاج</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">مراقب الجودة (QC)</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">مدير المصنع</div>
+                                <div class="sig_line">الاعتماد</div>
+                            </td>
+                        </tr>
+                    </table>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_spike_manufacture" model="ir.actions.report">
+        <field name="name">بطاقة أمر التصنيع (PDF)</field>
+        <field name="model">spike.manufacture</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">spike.report_spike_manufacture_document</field>
+        <field name="report_file">spike.report_spike_manufacture_document</field>
+        <field name="print_report_name">'Manufacture_%s' % (object.name)</field>
+        <field name="paperformat_id" ref="spike.paperformat_spike_a4"/>
+        <field name="binding_model_id" ref="model_spike_manufacture"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- =====================================================================
+         5. تقرير أمر الشراء والتوريد (spike.spikeorder)
+         ===================================================================== -->
+    <template id="report_spike_purchase_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="report_title" t-value="'تقرير متابعة أمر شراء / توريد'"/>
+                <t t-call="spike.spike_report_layout">
+                    <table class="o_spike_info_box">
+                        <tr>
+                            <th>رقم / اسم أمر التوريد</th>
+                            <td><strong t-field="doc.name"/></td>
+                            <th>المورد / جهة الاتصال</th>
+                            <td><span t-field="doc.contact_id"/></td>
+                        </tr>
+                    </table>
+
+                    <table class="o_spike_kpi_table">
+                        <tr>
+                            <td class="o_spike_kpi_card is_navy">
+                                <div class="kpi_label">الكمية المطلوبة</div>
+                                <div class="kpi_value"><span t-field="doc.total_order_unit"/></div>
+                            </td>
+                            <td class="o_spike_kpi_card">
+                                <div class="kpi_label">الكمية المستلمة</div>
+                                <div class="kpi_value"><span t-field="doc.total_order_received"/></div>
+                            </td>
+                            <td class="o_spike_kpi_card is_amber">
+                                <div class="kpi_label">المتبقي للاستلام</div>
+                                <div class="kpi_value"><span t-field="doc.total_order_remaining"/></div>
+                            </td>
+                            <td class="o_spike_kpi_card is_danger">
+                                <div class="kpi_label">صافي الرصيد / العجز</div>
+                                <div class="kpi_value"><span t-field="doc.shortage"/></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div style="font-weight: 700; color: #0b1120; margin: 10px 0 4px 0;">
+                        سجل دفعات وسندات الاستلام المرتبطة
+                    </div>
+                    <table class="o_spike_data_table">
+                        <thead>
+                            <tr>
+                                <th style="width: 8%;">#</th>
+                                <th style="width: 18%;">التاريخ</th>
+                                <th style="width: 34%;">الصنف المستلم</th>
+                                <th style="width: 16%;">الكمية</th>
+                                <th style="width: 24%;">ملاحظات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="r_idx" t-value="0"/>
+                            <t t-foreach="doc.receipt_ids" t-as="rec">
+                                <t t-set="r_idx" t-value="r_idx + 1"/>
+                                <tr>
+                                    <td class="num_cell"><t t-esc="r_idx"/></td>
+                                    <td class="text_center"><span t-field="rec.date"/></td>
+                                    <td class="text_right"><strong t-field="rec.consumable_id"/></td>
+                                    <td class="num_cell"><span t-field="rec.amount"/></td>
+                                    <td class="text_right"><span t-field="rec.notes"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="text_right">إجمالي الكميات المستلمة</td>
+                                <td class="num_cell"><span t-field="doc.total_order_received"/></td>
+                                <td/>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <table class="o_spike_signatures">
+                        <tr>
+                            <td>
+                                <div class="sig_title">مسؤول المشتريات</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">أمين المخزن</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">المدير المالي / العام</div>
+                                <div class="sig_line">الاعتماد</div>
+                            </td>
+                        </tr>
+                    </table>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_spike_purchase" model="ir.actions.report">
+        <field name="name">تقرير أمر الشراء والتوريد (PDF)</field>
+        <field name="model">spike.spikeorder</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">spike.report_spike_purchase_document</field>
+        <field name="report_file">spike.report_spike_purchase_document</field>
+        <field name="print_report_name">'Purchase_%s' % (object.name)</field>
+        <field name="paperformat_id" ref="spike.paperformat_spike_a4"/>
+        <field name="binding_model_id" ref="model_spike_spikeorder"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- =====================================================================
+         6. سند استلام مخزني (spike.receipt)
+         ===================================================================== -->
+    <template id="report_spike_receipt_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="report_title" t-value="'سند استلام مخزني (Inbound Voucher)'"/>
+                <t t-call="spike.spike_report_layout">
+                    <table class="o_spike_info_box">
+                        <tr>
+                            <th>رقم السند</th>
+                            <td><strong t-field="doc.name"/></td>
+                            <th>تاريخ الاستلام</th>
+                            <td><span t-field="doc.date"/></td>
+                        </tr>
+                        <tr>
+                            <th>المورد / جهة التسليم</th>
+                            <td colspan="3"><strong t-field="doc.contact_id"/></td>
+                        </tr>
+                    </table>
+
+                    <table class="o_spike_data_table">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%;">تصنيف الوارد</th>
+                                <th style="width: 45%;">بيان الصنف / الخامة</th>
+                                <th style="width: 35%;">الكمية / الوزن المستلم</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="text_center">
+                                    <span t-if="doc.consumable_id" class="spike_pill spike_pill_info">مواد تعبئة وإكسسوارات</span>
+                                    <span t-elif="doc.oil_id" class="spike_pill spike_pill_warning">زيوت خام</span>
+                                </td>
+                                <td class="text_right">
+                                    <strong t-if="doc.consumable_id" t-field="doc.consumable_id"/>
+                                    <strong t-elif="doc.oil_id" t-field="doc.oil_id"/>
+                                </td>
+                                <td class="num_cell">
+                                    <t t-if="doc.consumable_id">
+                                        <span t-field="doc.amount"/> وحدة / قطعة
+                                    </t>
+                                    <t t-elif="doc.oil_id">
+                                        <span t-field="doc.weight" t-options='{"widget": "float", "precision": 2}'/> kg
+                                    </t>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="o_spike_notes_box" t-if="doc.notes">
+                        <div class="notes_title">ملاحظات الاستلام والفحص:</div>
+                        <div t-field="doc.notes"/>
+                    </div>
+
+                    <div t-if="doc.receipt_image" style="text-align: center; margin: 14px 0; page-break-inside: avoid;">
+                        <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px;">صورة المستند المرفق:</div>
+                        <img t-att-src="image_data_uri(doc.receipt_image)" alt="Receipt Attachment" style="max-height: 260px; max-width: 90%; border: 1px solid #cbd5e1; border-radius: 6px;"/>
+                    </div>
+
+                    <table class="o_spike_signatures">
+                        <tr>
+                            <td>
+                                <div class="sig_title">المسلّم (مندوب المورد)</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">المستلم (أمين المخزن)</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">اعتماد مدير المخازن</div>
+                                <div class="sig_line">الختم والتوقيع</div>
+                            </td>
+                        </tr>
+                    </table>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_spike_receipt" model="ir.actions.report">
+        <field name="name">سند استلام مخزني (PDF)</field>
+        <field name="model">spike.receipt</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">spike.report_spike_receipt_document</field>
+        <field name="report_file">spike.report_spike_receipt_document</field>
+        <field name="print_report_name">'Receipt_%s' % (object.name)</field>
+        <field name="paperformat_id" ref="spike.paperformat_spike_a4"/>
+        <field name="binding_model_id" ref="model_spike_receipt"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- =====================================================================
+         7. إذن صرف مخزني (spike.outbound)
+         ===================================================================== -->
+    <template id="report_spike_outbound_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="report_title" t-value="'إذن صرف مخزني (Outbound Voucher)'"/>
+                <t t-call="spike.spike_report_layout">
+                    <table class="o_spike_info_box">
+                        <tr>
+                            <th>رقم إذن الصرف</th>
+                            <td><strong t-field="doc.name"/></td>
+                            <th>تاريخ الصرف</th>
+                            <td><span t-field="doc.date"/></td>
+                        </tr>
+                        <tr>
+                            <th>الجهة المستلمة</th>
+                            <td colspan="3"><strong t-field="doc.contact_id"/></td>
+                        </tr>
+                    </table>
+
+                    <table class="o_spike_data_table">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%;">تصنيف المنصرف</th>
+                                <th style="width: 45%;">بيان الصنف / الخامة</th>
+                                <th style="width: 35%;">الكمية / الوزن المنصرف</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="text_center">
+                                    <span t-if="doc.consumable_id" class="spike_pill spike_pill_info">مواد تعبئة وإكسسوارات</span>
+                                    <span t-elif="doc.oil_id" class="spike_pill spike_pill_warning">زيوت خام</span>
+                                </td>
+                                <td class="text_right">
+                                    <strong t-if="doc.consumable_id" t-field="doc.consumable_id"/>
+                                    <strong t-elif="doc.oil_id" t-field="doc.oil_id"/>
+                                </td>
+                                <td class="num_cell">
+                                    <t t-if="doc.consumable_id">
+                                        <span t-field="doc.amount"/> وحدة / قطعة
+                                    </t>
+                                    <t t-elif="doc.oil_id">
+                                        <span t-field="doc.weight" t-options='{"widget": "float", "precision": 2}'/> kg
+                                    </t>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="o_spike_notes_box" t-if="doc.notes">
+                        <div class="notes_title">سبب الصرف والملاحظات:</div>
+                        <div t-field="doc.notes"/>
+                    </div>
+
+                    <div t-if="doc.outbound_image" style="text-align: center; margin: 14px 0; page-break-inside: avoid;">
+                        <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px;">صورة المستند المرفق:</div>
+                        <img t-att-src="image_data_uri(doc.outbound_image)" alt="Outbound Attachment" style="max-height: 260px; max-width: 90%; border: 1px solid #cbd5e1; border-radius: 6px;"/>
+                    </div>
+
+                    <table class="o_spike_signatures">
+                        <tr>
+                            <td>
+                                <div class="sig_title">أمين المخزن (المسلّم)</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">المستلم</div>
+                                <div class="sig_line">الاسم والتوقيع</div>
+                            </td>
+                            <td>
+                                <div class="sig_title">اعتماد الإدارة</div>
+                                <div class="sig_line">الختم والتوقيع</div>
+                            </td>
+                        </tr>
+                    </table>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_spike_outbound" model="ir.actions.report">
+        <field name="name">إذن صرف مخزني (PDF)</field>
+        <field name="model">spike.outbound</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">spike.report_spike_outbound_document</field>
+        <field name="report_file">spike.report_spike_outbound_document</field>
+        <field name="print_report_name">'Outbound_%s' % (object.name)</field>
+        <field name="paperformat_id" ref="spike.paperformat_spike_a4"/>
+        <field name="binding_model_id" ref="model_spike_outbound"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- =====================================================================
+         8. كشف جرد المنتجات النهائية (spike.product) - يدعم التحديد المتعدد
+         ===================================================================== -->
+    <template id="report_spike_product_stock_document">
+        <t t-call="web.html_container">
+            <t t-set="report_title" t-value="'كشف جرد وأرصدة المنتجات النهائية'"/>
+            <t t-call="spike.spike_report_layout">
+                <t t-set="sum_stock" t-value="sum(docs.mapped('stock'))"/>
+                <t t-set="sum_units" t-value="sum(docs.mapped('stock_units'))"/>
+
+                <table class="o_spike_kpi_table">
+                    <tr>
+                        <td class="o_spike_kpi_card is_navy">
+                            <div class="kpi_label">عدد الأصناف بالكشف</div>
+                            <div class="kpi_value"><t t-esc="len(docs)"/></div>
+                        </td>
+                        <td class="o_spike_kpi_card">
+                            <div class="kpi_label">إجمالي الكراتين / الطرود</div>
+                            <div class="kpi_value"><t t-esc="sum_stock"/></div>
+                        </td>
+                        <td class="o_spike_kpi_card is_amber">
+                            <div class="kpi_label">إجمالي العبوات الفردية</div>
+                            <div class="kpi_value"><t t-esc="sum_units"/></div>
+                        </td>
+                    </tr>
+                </table>
+
+                <table class="o_spike_data_table">
+                    <thead>
+                        <tr>
+                            <th style="width: 6%;">#</th>
+                            <th style="width: 12%;">الكود</th>
+                            <th style="width: 28%;">اسم المنتج</th>
+                            <th style="width: 14%;">الفئة</th>
+                            <th style="width: 10%;">الحجم (L)</th>
+                            <th style="width: 10%;">التعبئة</th>
+                            <th style="width: 10%;">الطرود</th>
+                            <th style="width: 10%;">العبوات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="p_idx" t-value="0"/>
+                        <t t-foreach="docs" t-as="prod">
+                            <t t-set="p_idx" t-value="p_idx + 1"/>
+                            <tr t-attf-class="#{prod.stock &lt;= 0 and 'row_danger' or ''}">
+                                <td class="num_cell"><t t-esc="p_idx"/></td>
+                                <td class="num_cell"><span t-field="prod.sn"/></td>
+                                <td class="text_right"><strong t-field="prod.name"/></td>
+                                <td class="text_center"><span t-field="prod.category_id"/></td>
+                                <td class="num_cell"><span t-field="prod.volume"/></td>
+                                <td class="text_center"><span t-field="prod.product_package"/></td>
+                                <td class="num_cell"><span t-field="prod.stock"/></td>
+                                <td class="num_cell"><span t-field="prod.stock_units"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="6" class="text_right">الإجمالي الكلي للمخزون</td>
+                            <td class="num_cell"><t t-esc="sum_stock"/></td>
+                            <td class="num_cell"><t t-esc="sum_units"/></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_spike_product_stock" model="ir.actions.report">
+        <field name="name">كشف جرد المنتجات (PDF)</field>
+        <field name="model">spike.product</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">spike.report_spike_product_stock_document</field>
+        <field name="report_file">spike.report_spike_product_stock_document</field>
+        <field name="print_report_name">'Products_Inventory_Report'</field>
+        <field name="paperformat_id" ref="spike.paperformat_spike_a4"/>
+        <field name="binding_model_id" ref="model_spike_product"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- =====================================================================
+         9. كشف جرد المستهلكات ومواد التعبئة (spike.consumable) - يدعم التحديد المتعدد
+         ===================================================================== -->
+    <template id="report_spike_consumable_stock_document">
+        <t t-call="web.html_container">
+            <t t-set="report_title" t-value="'كشف جرد المستهلكات ومواد التعبئة'"/>
+            <t t-call="spike.spike_report_layout">
+                <t t-set="c_stock" t-value="sum(docs.mapped('stock'))"/>
+                <t t-set="c_res" t-value="sum(docs.mapped('reserved_stock'))"/>
+                <t t-set="c_avail" t-value="sum(docs.mapped('available_stock'))"/>
+
+                <table class="o_spike_kpi_table">
+                    <tr>
+                        <td class="o_spike_kpi_card is_navy">
+                            <div class="kpi_label">عدد الأصناف</div>
+                            <div class="kpi_value"><t t-esc="len(docs)"/></div>
+                        </td>
+                        <td class="o_spike_kpi_card">
+                            <div class="kpi_label">الرصيد الفعلي بالمخزن</div>
+                            <div class="kpi_value"><t t-esc="c_stock"/></div>
+                        </td>
+                        <td class="o_spike_kpi_card is_amber">
+                            <div class="kpi_label">المحجوز لأوامر التصنيع</div>
+                            <div class="kpi_value"><t t-esc="c_res"/></div>
+                        </td>
+                        <td class="o_spike_kpi_card">
+                            <div class="kpi_label">الصافي المتاح للاستخدام</div>
+                            <div class="kpi_value"><t t-esc="c_avail"/></div>
+                        </td>
+                    </tr>
+                </table>
+
+                <table class="o_spike_data_table">
+                    <thead>
+                        <tr>
+                            <th style="width: 7%;">#</th>
+                            <th style="width: 35%;">اسم المستهلك / الإكسسوار</th>
+                            <th style="width: 16%;">التصنيف</th>
+                            <th style="width: 14%;">المخزون الفعلي</th>
+                            <th style="width: 14%;">المحجوز</th>
+                            <th style="width: 14%;">المتاح الصافي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="c_idx" t-value="0"/>
+                        <t t-foreach="docs" t-as="item">
+                            <t t-set="c_idx" t-value="c_idx + 1"/>
+                            <tr t-attf-class="#{item.available_stock &lt;= 0 and 'row_danger' or ''}">
+                                <td class="num_cell"><t t-esc="c_idx"/></td>
+                                <td class="text_right"><strong t-field="item.name"/></td>
+                                <td class="text_center"><span t-field="item.ctype"/></td>
+                                <td class="num_cell"><span t-field="item.stock"/></td>
+                                <td class="num_cell"><span t-field="item.reserved_stock"/></td>
+                                <td class="num_cell"><span t-field="item.available_stock"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text_right">الإجمالي العام</td>
+                            <td class="num_cell"><t t-esc="c_stock"/></td>
+                            <td class="num_cell"><t t-esc="c_res"/></td>
+                            <td class="num_cell"><t t-esc="c_avail"/></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_spike_consumable_stock" model="ir.actions.report">
+        <field name="name">كشف جرد المستهلكات (PDF)</field>
+        <field name="model">spike.consumable</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">spike.report_spike_consumable_stock_document</field>
+        <field name="report_file">spike.report_spike_consumable_stock_document</field>
+        <field name="print_report_name">'Consumables_Inventory_Report'</field>
+        <field name="paperformat_id" ref="spike.paperformat_spike_a4"/>
+        <field name="binding_model_id" ref="model_spike_consumable"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

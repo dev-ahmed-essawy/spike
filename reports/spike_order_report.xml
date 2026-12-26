@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- HTML Report Action on spike.order -->
+    <record id="report_spike_order_html" model="ir.actions.report">
+        <field name="name">Order Details (HTML)</field>
+        <field name="model">spike.order</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">spike.report_spike_order_html_view</field>
+        <field name="report_file">spike.report_spike_order_html_view</field>
+        <field name="print_report_name">'Order - %s' % (object.name or 'Order')</field>
+        <field name="binding_model_id" ref="model_spike_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- HTML Report QWeb Template (Matches PDF Design) -->
+    <template id="report_spike_order_html_view">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div class="page" dir="ltr" style="font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif; background-color: #ffffff; color: #16243d; padding: 20px; max-width: 1000px; margin: 0 auto;">
+                    <style>
+                        .spike-html-wrapper {
+                            width: 100%;
+                            background: #ffffff;
+                        }
+                        .spike-header-card {
+                            border: 1px solid #cbd5e1;
+                            border-top: 5px solid #16243d;
+                            border-radius: 8px;
+                            padding: 14px 18px 20px 18px;
+                            background-color: #f8fafc;
+                            margin-bottom: 16px;
+                        }
+                        .spike-logo-box {
+                            border: 1px solid #e2e8f0;
+                            border-radius: 6px;
+                            background-color: #ffffff;
+                            padding: 8px 16px;
+                            display: flex;
+                            justify-content: flex-end;
+                            align-items: center;
+                            min-height: 58px;
+                        }
+                        .spike-logo-box img {
+                            max-height: 46px;
+                            width: auto;
+                            object-fit: contain;
+                        }
+                        .spike-state-row {
+                            display: flex;
+                            justify-content: flex-start;
+                            margin-top: 6px;
+                            padding-bottom: 12px;
+                            border-bottom: 1px solid #e2e8f0;
+                        }
+                        .spike-state-badge {
+                            background-color: #4f5d6b;
+                            color: #ffffff;
+                            font-size: 13px;
+                            font-weight: 700;
+                            padding: 5px 18px;
+                            border-radius: 3px;
+                            display: inline-block;
+                        }
+                        .spike-meta-table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin-top: 14px;
+                        }
+                        .spike-meta-table td {
+                            padding: 6px 12px;
+                            font-size: 16px;
+                            font-weight: 700;
+                            vertical-align: middle;
+                        }
+                        .spike-meta-value {
+                            text-align: center;
+                            color: #16243d;
+                            width: 60%;
+                        }
+                        .spike-meta-label-to {
+                            text-align: right;
+                            color: #dc2626;
+                            width: 25%;
+                            padding-right: 45px !important;
+                        }
+                        .spike-meta-label-date {
+                            text-align: right;
+                            color: #16243d;
+                            width: 25%;
+                            padding-right: 45px !important;
+                        }
+                        .spike-items-table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin-bottom: 16px;
+                            font-size: 13px;
+                        }
+                        .spike-items-table thead th {
+                            background-color: #16243d;
+                            color: #ffffff;
+                            font-weight: 700;
+                            text-align: center;
+                            padding: 10px 8px;
+                            border: 1px solid #334155;
+                            letter-spacing: 0.3px;
+                        }
+                        .spike-items-table tbody td {
+                            padding: 9px 10px;
+                            border: 1px solid #cbd5e1;
+                            vertical-align: middle;
+                        }
+                        .spike-items-table tbody tr:nth-child(odd) {
+                            background-color: #ffffff;
+                        }
+                        .spike-items-table tbody tr:nth-child(even) {
+                            background-color: #f8fafc;
+                        }
+                        .spike-col-item {
+                            width: 6%;
+                            text-align: center;
+                            font-weight: 700;
+                            color: #16243d;
+                        }
+                        .spike-col-desc {
+                            width: 33%;
+                            text-align: left;
+                            font-weight: 700;
+                            color: #0f172a;
+                            text-transform: uppercase;
+                        }
+                        .spike-col-qty {
+                            width: 12%;
+                            text-align: center;
+                            font-weight: 700;
+                            color: #0f172a;
+                        }
+                        .spike-col-pkg {
+                            width: 11%;
+                            text-align: center;
+                            font-weight: 600;
+                            color: #1e293b;
+                        }
+                        .spike-col-oil {
+                            width: 12%;
+                            text-align: center;
+                            font-weight: 700;
+                            color: #0d9488;
+                        }
+                        .spike-col-kg {
+                            width: 12%;
+                            text-align: center;
+                            font-weight: 700;
+                            color: #0f172a;
+                        }
+                        .spike-col-notes {
+                            width: 14%;
+                            text-align: center;
+                            color: #94a3b8;
+                        }
+                        .spike-notes-dots {
+                            display: inline-block;
+                            width: 90%;
+                            border-bottom: 1px dotted #94a3b8;
+                            height: 12px;
+                        }
+                        .spike-total-row td {
+                            background-color: #f1f5f9 !important;
+                            border-top: 2px solid #94a3b8 !important;
+                            border-bottom: 1px solid #cbd5e1 !important;
+                            padding: 10px 8px !important;
+                            font-weight: 800;
+                            font-size: 13.5px;
+                        }
+                        .spike-info-box {
+                            border: 1px solid #cbd5e1;
+                            border-right: 5px solid #16243d;
+                            border-radius: 6px;
+                            background-color: #f8fafc;
+                            padding: 14px 18px;
+                            min-height: 54px;
+                        }
+                        .spike-info-title {
+                            text-align: right;
+                            font-weight: 800;
+                            font-size: 15px;
+                            color: #16243d;
+                            letter-spacing: 0.5px;
+                        }
+                        .spike-info-body {
+                            margin-top: 8px;
+                            font-size: 13px;
+                            color: #334155;
+                            white-space: pre-line;
+                        }
+                        @media print {
+                            .page {
+                                padding: 0 !important;
+                                max-width: 100% !important;
+                            }
+                            * {
+                                -webkit-print-color-adjust: exact !important;
+                                print-color-adjust: exact !important;
+                            }
+                        }
+                    </style>
+
+                    <div class="spike-html-wrapper">
+                        <!-- Top Header Card -->
+                        <div class="spike-header-card">
+                            <div class="spike-logo-box">
+                                <img t-if="o.env.company.logo" t-att-src="image_data_uri(o.env.company.logo)" alt="Company Logo"/>
+                            </div>
+
+                            <table class="spike-meta-table">
+                                <tr>
+                                    <td style="width: 15%;"></td>
+                                    <td class="spike-meta-value">
+                                        <span t-esc="o.contact_id.name if o.contact_id else 'غير محدد'"/>
+                                    </td>
+                                    <td class="spike-meta-label-to">إلى:</td>
+                                </tr>
+                                <tr>
+                                    <td style="width: 15%;"></td>
+                                    <td class="spike-meta-value" style="color: #334155;">
+                                        <span t-esc="o.date.strftime('%d/%m/%Y') if o.date else ''"/>
+                                    </td>
+                                    <td class="spike-meta-label-date">التاريخ:</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Order Lines Table -->
+                        <table class="spike-items-table">
+                            <thead>
+                                <tr>
+                                    <th class="spike-col-item">item</th>
+                                    <th class="spike-col-desc" style="text-align: center;">PRODUCT DESCRIPTION</th>
+                                    <th class="spike-col-qty">QUANTITY</th>
+                                    <th class="spike-col-pkg">PACKAGE</th>
+                                    <th class="spike-col-kg">KG</th>
+                                    <th class="spike-col-notes">NOTES</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="total_qty" t-value="0"/>
+                                <t t-set="total_kg" t-value="0.0"/>
+
+                                <t t-foreach="o.order_line_ids" t-as="line">
+                                    <t t-set="line_qty" t-value="line.quantity or 0"/>
+                                    <t t-set="line_weight" t-value="line.total_weight or 0.0"/>
+
+                                    <t t-set="total_qty" t-value="total_qty + line_qty"/>
+                                    <t t-set="total_kg" t-value="total_kg + line_weight"/>
+
+                                    <tr>
+                                        <td class="spike-col-item">
+                                            <span t-esc="line_index + 1"/>
+                                        </td>
+                                        <td class="spike-col-desc">
+                                            <span t-esc="line.product_id.name or line.name or ''"/>
+                                        </td>
+                                        <td class="spike-col-qty">
+                                            <span t-esc="'{:,.0f}'.format(line_qty)"/>
+                                        </td>
+                                        <td class="spike-col-pkg">
+                                            <span t-field="line.product_package"/>
+                                        </td>
+                                        <td class="spike-col-kg">
+                                            <span t-esc="'{:,.1f}'.format(line_weight)"/>
+                                        </td>
+                                        <td class="spike-col-notes">
+                                            <span class="spike-notes-dots"></span>
+                                        </td>
+                                    </tr>
+                                </t>
+
+                                <!-- Total Row -->
+                                <tr class="spike-total-row">
+                                    <td class="spike-col-item"></td>
+                                    <td class="spike-col-desc" style="text-align: center; color: #16243d;">TOTAL</td>
+                                    <td class="spike-col-qty" style="color: #16243d;">
+                                        <span t-esc="'{:,.0f}'.format(total_qty)"/>
+                                    </td>
+                                    <td class="spike-col-pkg"></td>
+                                    
+                                    <td class="spike-col-kg" style="color: #16243d;">
+                                        <span t-esc="'{:,.1f}'.format(o.total_weight or total_kg)"/>
+                                    </td>
+                                    <td class="spike-col-notes"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Bottom Information Box -->
+                        <div class="spike-info-box">
+                            <div class="spike-info-title">INFORMATION</div>
+                            <div class="spike-info-body" t-if="o.notes">
+                                <span t-field="o.notes"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

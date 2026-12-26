@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="report_spike_manufacture" model="ir.actions.report">
+        <field name="name">Manufacturing Order Report</field>
+        <field name="model">spike.manufacture</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">spike.report_spike_manufacture_view</field>
+        <field name="report_file">spike.report_spike_manufacture</field>
+        <field name="print_report_name">'MO - %s' % (object.name or 'Manufacture')</field>
+        <field name="binding_model_id" ref="model_spike_manufacture"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_spike_manufacture_view">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <!-- حاوية التقرير بتنسيق HTML محسن وعصري -->
+                    <div class="container my-4" dir="rtl" style="font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif; color: #1e293b; background-color: #f8fafc; padding: 25px; border-radius: 12px;">
+                        
+                        <!-- 1. ترويسة التقرير الرئيسية (اسم العملية + الحالة) -->
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; border-bottom: 3px solid #1e3a8a; padding-bottom: 15px;" dir="rtl">
+                            <tr>
+                                <!-- تفاصيل العملية (اليمين) -->
+                                <td style="width: 75%; vertical-align: middle; text-align: right;">
+                                    <div style="font-size: 13px; color: #64748b; font-weight: bold; margin-bottom: 4px;">أمر تصنيع (Manufacturing Order):</div>
+                                    <div style="font-size: 20px; font-weight: bold; color: #1e3a8a; unicode-bidi: embed; margin-bottom: 10px;" dir="auto">
+                                        <span t-field="doc.name"/>
+                                    </div>
+                                    <div style="color: #475569; font-size: 13px;">
+                                        <span style="margin-left: 20px; display: inline-block;">
+                                            <strong>رقم الطلب:</strong> 
+                                            <span dir="ltr" style="display: inline-block;" t-field="doc.order_id.name"/>
+                                        </span>
+                                        <span style="display: inline-block;">
+                                            <strong>التسلسل:</strong> 
+                                            <span dir="ltr" style="display: inline-block;">#<span t-field="doc.sequence"/></span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <!-- شارة الحالة (اليسار) -->
+                                <td style="width: 25%; vertical-align: middle; text-align: left;">
+                                    <t t-set="badge_bg" t-value="'#64748b'"/>
+                                    <t t-set="badge_color" t-value="'#ffffff'"/>
+                                    <t t-if="doc.state == 'nready'"><t t-set="badge_bg" t-value="'#dc3545'"/></t>
+                                    <t t-if="doc.state == 'pready'"><t t-set="badge_bg" t-value="'#ffc107'"/><t t-set="badge_color" t-value="'#000000'"/></t>
+                                    <t t-if="doc.state == 'ready'"><t t-set="badge_bg" t-value="'#0dcaf0'"/><t t-set="badge_color" t-value="'#000000'"/></t>
+                                    <t t-if="doc.state == 'in_progress'"><t t-set="badge_bg" t-value="'#2563eb'"/></t>
+                                    <t t-if="doc.state == 'done'"><t t-set="badge_bg" t-value="'#16a34a'"/></t>
+                                    
+                                    <span t-attf-style="background-color: {{ badge_bg }}; color: {{ badge_color }}; padding: 6px 16px; border-radius: 30px; font-weight: bold; font-size: 12px; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                        <span t-field="doc.state"/>
+                                    </span>
+
+                                    <!-- التنبيهات -->
+                                    <div style="margin-top: 6px;">
+                                        <span t-if="doc.is_zero" style="background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; padding: 2px 8px; border-radius: 4px; font-size: 11px; display: inline-block;">
+                                            تنبيه: نفاد في المخزون
+                                        </span>
+                                        <span t-elif="doc.check" style="background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 2px 8px; border-radius: 4px; font-size: 11px; display: inline-block;">
+                                            تنبيه: عجز جزئي
+                                        </span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- 2. شعار الشركة (Logo) في المنتصف تماماً فوق بطاقة المواصفات -->
+                        <div style="text-align: center; margin-bottom: 20px;" t-if="company and company.logo">
+                            <img t-att-src="image_data_uri(company.logo)" style="max-height: 65px; max-width: 220px; object-fit: contain;" alt="Company Logo"/>
+                        </div>
+
+                        <!-- 3. بطاقة مواصفات المنتج والكميات -->
+                        <div class="card border-0 shadow-sm p-4 mb-4" style="background: #ffffff; border-radius: 8px; border-right: 4px solid #1e3a8a !important;">
+                            <table style="width: 100%; border-collapse: collapse;" dir="rtl">
+                                <tr>
+                                    <!-- صورة المنتج -->
+                                    <td t-if="doc.image" style="width: 15%; text-align: center; vertical-align: middle; padding-left: 15px;">
+                                        <img t-att-src="image_data_uri(doc.image)" style="max-height: 80px; max-width: 80px; border: 1px solid #e2e8f0; background: #fff; padding: 4px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);"/>
+                                    </td>
+                                    <td style="vertical-align: top;">
+                                        <!-- تفاصيل العبوة -->
+                                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px;" dir="rtl">
+                                            <tr>
+                                                <td style="width: 25%; text-align: right;">
+                                                    <span style="color: #64748b; font-size: 11px; display: block;">نوع العبوة <span dir="ltr">(Package)</span></span>
+                                                    <strong style="font-size: 14px; color: #0f172a;" t-field="doc.product_package"/>
+                                                </td>
+                                                <td style="width: 25%; text-align: right;">
+                                                    <span style="color: #64748b; font-size: 11px; display: block;">الحجم <span dir="ltr">(Volume)</span></span>
+                                                    <strong style="font-size: 14px; color: #0f172a;"><span dir="ltr" style="display: inline-block;"><span t-field="doc.volume"/> L</span></strong>
+                                                </td>
+                                                <td style="width: 25%; text-align: right;">
+                                                    <span style="color: #64748b; font-size: 11px; display: block;">وزن العبوة</span>
+                                                    <strong style="font-size: 14px; color: #0f172a;"><span dir="ltr" style="display: inline-block;"><span t-field="doc.package_weight"/> kg</span></strong>
+                                                </td>
+                                                <td style="width: 25%; text-align: right;">
+                                                    <span style="color: #64748b; font-size: 11px; display: block;">الوزن الإجمالي</span>
+                                                    <strong style="font-size: 14px; color: #2563eb;"><span dir="ltr" style="display: inline-block;"><span t-field="doc.total_weight"/> kg</span></strong>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        
+                                        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 12px 0;"/>
+                                        
+                                        <!-- الكميات -->
+                                        <table style="width: 100%; border-collapse: collapse;" dir="rtl">
+                                            <tr>
+                                                <td style="width: 25%; text-align: right;">
+                                                    <span style="color: #64748b; font-size: 11px; display: block;">الكمية المطلوبة:</span>
+                                                    <span dir="ltr" style="font-weight: bold; font-size: 15px; color: #0f172a; display: inline-block;" t-field="doc.quantity"/>
+                                                </td>
+                                                <td style="width: 25%; text-align: right;">
+                                                    <span style="color: #64748b; font-size: 11px; display: block;">تم تصنيعه:</span>
+                                                    <span dir="ltr" style="font-weight: bold; font-size: 15px; color: #16a34a; display: inline-block;" t-field="doc.q_finished"/>
+                                                </td>
+                                                <td style="width: 25%; text-align: right;">
+                                                    <span style="color: #64748b; font-size: 11px; display: block;">المتبقي:</span>
+                                                    <span dir="ltr" style="font-weight: bold; font-size: 15px; color: #dc2626; display: inline-block;" t-field="doc.q_remaining"/>
+                                                </td>
+                                                <td style="width: 25%; text-align: right;">
+                                                    <span style="color: #64748b; font-size: 11px; display: block;">المتاح للإنتاج:</span>
+                                                    <span dir="ltr" style="font-weight: bold; font-size: 15px; color: #0891b2; display: inline-block;" t-field="doc.package_to_production"/>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <!-- شريط التقدم -->
+                                        <t t-set="progress" t-value="round((doc.q_finished / doc.quantity) * 100, 1) if doc.quantity else 0"/>
+                                        <div style="background-color: #e2e8f0; border-radius: 6px; height: 18px; margin-top: 12px; overflow: hidden; position: relative;">
+                                            <div t-attf-style="background-color: #16a34a; width: {{ progress }}%; height: 100%; text-align: center; color: white; font-size: 11px; font-weight: bold; line-height: 18px;">
+                                                <span dir="ltr" style="display: inline-block;"><t t-esc="progress"/>%</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- 4. قسم بيانات الزيت (Oil Details) -->
+                        <div t-if="doc.oil_id" class="card border-0 shadow-sm mb-4" style="border-radius: 8px; overflow: hidden; border-right: 4px solid #2563eb !important;">
+                            <div style="background-color: #eff6ff; color: #1e40af; padding: 10px 15px; font-weight: bold; font-size: 13px;">
+                                <table style="width: 100%; border-collapse: collapse;" dir="rtl">
+                                    <tr>
+                                        <td style="vertical-align: middle; text-align: right;">
+                                            <span>بيانات الزيت المستخدم:</span> 
+                                            <span dir="ltr" style="display: inline-block; color: #0f172a;" t-field="doc.oil_id.name"/>
+                                        </td>
+                                        <td style="text-align: left; vertical-align: middle; width: 160px;">
+                                            <span t-if="doc.oil_zero" style="background-color: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-block;">نفاد مخزون الزيت</span>
+                                            <span t-elif="doc.oil_check" style="background-color: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-block;">عجز كمية الزيت</span>
+                                            <span t-else="" style="background-color: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 4px; font-size: 11px; display: inline-block;">متوفر بالمخزون</span>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div style="padding: 12px; background-color: #fff;">
+                                <table style="width: 100%; text-align: center; border-collapse: collapse;" dir="rtl">
+                                    <tr>
+                                        <td style="width: 25%; border-left: 1px solid #e2e8f0;">
+                                            <span style="color: #64748b; font-size: 11px; display: block;">وزن الوحدة</span>
+                                            <strong style="font-size: 13px; color: #0f172a;"><span dir="ltr" style="display: inline-block;"><span t-field="doc.oil_weight"/> kg</span></strong>
+                                        </td>
+                                        <td style="width: 25%; border-left: 1px solid #e2e8f0;">
+                                            <span style="color: #64748b; font-size: 11px; display: block;">إجمالي الوزن المطلوب</span>
+                                            <strong style="font-size: 13px; color: #2563eb;"><span dir="ltr" style="display: inline-block;"><span t-field="doc.total_oil_weight"/> kg</span></strong>
+                                        </td>
+                                        <td style="width: 25%; border-left: 1px solid #e2e8f0;">
+                                            <span style="color: #64748b; font-size: 11px; display: block;">الزيت المستهلك</span>
+                                            <strong style="font-size: 13px; color: #16a34a;"><span dir="ltr" style="display: inline-block;"><span t-field="doc.consumable_oil"/> kg</span></strong>
+                                        </td>
+                                        <td style="width: 25%;">
+                                            <span style="color: #64748b; font-size: 11px; display: block;">الزيت المتبقي المطلوب</span>
+                                            <strong style="font-size: 13px; color: #dc2626;"><span dir="ltr" style="display: inline-block;"><span t-field="doc.still_req_oil"/> kg</span></strong>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 5. جدول المستهلكات ومواد التعبئة (Consumables) -->
+                        <h4 class="fw-bold mb-3" style="font-size: 15px; color: #1e3a8a; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px;" dir="rtl">
+                            <span>المستهلكات ومواد التعبئة</span> <span dir="ltr" style="color: #64748b; font-size: 12px; display: inline-block;">(Consumables)</span>
+                        </h4>
+                        <table class="table table-hover align-middle mb-4" style="font-size: 13px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05);" dir="rtl">
+                            <thead style="background-color: #1e3a8a; color: white; text-align: center;">
+                                <tr>
+                                    <th style="color: #ffffff; padding: 10px; width: 5%;">#</th>
+                                    <th style="color: #ffffff; padding: 10px; width: 8%;">الصورة</th>
+                                    <th style="color: #ffffff; padding: 10px; text-align: right; padding-right: 15px; width: 31%;">اسم الصنف</th>
+                                    <th style="color: #ffffff; padding: 10px; width: 11%;">النوع</th>
+                                    <th style="color: #ffffff; padding: 10px; width: 11%;">لكل عبوة</th>
+                                    <th style="color: #ffffff; padding: 10px; width: 11%;">الكمية المطلوبة</th>
+                                    <th style="color: #ffffff; padding: 10px; width: 11%;">المتاح بالمخزون</th>
+                                    <th style="color: #ffffff; padding: 10px; width: 12%;">حالة التوفر</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.manufacture_line_ids" t-as="line" 
+                                    t-attf-style="background-color: {{ '#fee2e2' if line.is_zero else ('#fef3c7' if line.check else '#ffffff') }}; border-bottom: 1px solid #f1f5f9;">
+                                    <td class="text-center"><span dir="ltr" style="display: inline-block;"><t t-esc="line_index + 1"/></span></td>
+                                    <td class="text-center">
+                                        <img t-if="line.image" t-att-src="image_data_uri(line.image)" style="max-height: 35px; max-width: 35px; border-radius: 6px;" class="border bg-white p-1 shadow-sm"/>
+                                    </td>
+                                    <td class="fw-bold" style="text-align: right; padding-right: 15px;"><span t-field="line.name"/></td>
+                                    <td class="text-center"><span t-field="line.consumable_type"/></td>
+                                    <td class="text-center"><span dir="ltr" style="display: inline-block;" t-field="line.package_consumable"/></td>
+                                    <td class="text-center fw-bold"><span dir="ltr" style="display: inline-block;" t-field="line.consumable_quantity"/></td>
+                                    <td class="text-center"><span dir="ltr" style="display: inline-block;" t-field="line.available_stock"/></td>
+                                    <td class="text-center">
+                                        <span t-if="line.is_zero" style="background-color: #dc2626; color: #fff; padding: 4px 8px; border-radius: 12px; font-size: 10px; display: inline-block;">نفاد (0)</span>
+                                        <span t-elif="line.check" style="background-color: #d97706; color: #fff; padding: 4px 8px; border-radius: 12px; font-size: 10px; display: inline-block;">عجز</span>
+                                        <span t-else="" style="background-color: #16a34a; color: #fff; padding: 4px 8px; border-radius: 12px; font-size: 10px; display: inline-block;">متوفر</span>
+                                    </td>
+                                </tr>
+                                <tr t-if="not doc.manufacture_line_ids">
+                                    <td colspan="8" class="text-center text-muted py-4">لا توجد مستهلكات مسجلة لهذا الأمر.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- 6. سجل الإنتاج اليومي (Daily Production) -->
+                        <div t-if="doc.daily_production_ids" style="margin-bottom: 20px;" dir="rtl">
+                            <h4 class="fw-bold mb-3" style="font-size: 15px; color: #1e3a8a; border-bottom: 2px solid #cbd5e1; padding-bottom: 6px;">
+                                <span>سجل الإنتاج اليومي</span> <span dir="ltr" style="color: #64748b; font-size: 12px; display: inline-block;">(Daily Production)</span>
+                            </h4>
+                            <table class="table table-bordered align-middle" style="width: 70%; font-size: 13px; background-color: #ffffff; border-radius: 8px; overflow: hidden;" dir="rtl">
+                                <thead style="background-color: #e2e8f0; color: #1e293b; text-align: center;">
+                                    <tr>
+                                        <th style="padding: 8px; width: 10%;">#</th>
+                                        <th style="padding: 8px; text-align: right; padding-right: 15px;">التاريخ <span dir="ltr" style="display: inline-block;">(Date)</span></th>
+                                        <th style="padding: 8px; text-align: right; padding-right: 15px; width: 40%;">الكمية المنتجة <span dir="ltr" style="display: inline-block;">(Quantity)</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="doc.daily_production_ids" t-as="prod">
+                                        <td style="padding: 8px; text-align: center;"><span dir="ltr" style="display: inline-block;"><t t-esc="prod_index + 1"/></span></td>
+                                        <td style="padding: 8px; padding-right: 15px; text-align: right;"><span dir="ltr" style="display: inline-block;" t-field="prod.date"/></td>
+                                        <td style="padding: 8px; padding-right: 15px; text-align: right; font-weight: bold; color: #2563eb;"><span dir="ltr" style="display: inline-block;" t-field="prod.quantity"/></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr style="background-color: #f1f5f9; font-weight: bold;">
+                                        <td colspan="2" style="padding: 10px; text-align: right; padding-right: 15px;">الإجمالي المنفذ:</td>
+                                        <td style="padding: 10px; text-align: right; padding-right: 15px; color: #16a34a;"><span dir="ltr" style="display: inline-block;" t-field="doc.q_finished"/></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- 7. الملاحظات والتوقيعات -->
+                        <div t-if="doc.notes" class="p-3 mb-4 bg-white shadow-sm" style="border-right: 4px solid #1e3a8a; border-radius: 6px; font-size: 13px;" dir="rtl">
+                            <strong class="d-block mb-1 text-dark">ملاحظات التشغيل:</strong>
+                            <p class="mb-0 text-muted" style="text-align: right;" t-field="doc.notes"/>
+                        </div>
+
+                        <table style="width: 100%; margin-top: 40px; text-align: center; font-size: 12px; color: #64748b;" dir="rtl">
+                            <tr>
+                                <td style="width: 33%;">
+                                    <div style="border-top: 1px solid #cbd5e1; margin: 0 20px; padding-top: 6px;">مسؤول المخازن</div>
+                                </td>
+                                <td style="width: 33%;">
+                                    <div style="border-top: 1px solid #cbd5e1; margin: 0 20px; padding-top: 6px;">مشرف خط الإنتاج</div>
+                                </td>
+                                <td style="width: 33%;">
+                                    <div style="border-top: 1px solid #cbd5e1; margin: 0 20px; padding-top: 6px;">مدير الجودة / الاعتماد</div>
+                                </td>
+                            </tr>
+                        </table>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,516 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="report_spike_consumable" model="ir.actions.report">
+        <field name="name">Spike Consumable</field>
+        <field name="model">spike.consumable</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">spike.report_spike_consumable_view</field>
+        <field name="report_file">spike.report_spike_consumable</field>
+        <field name="print_report_name">(object.name if len(object) == 1 else 'تقرير المستهلكات (%s صنف)' % len(object))</field>
+        <field name="binding_model_id" ref="model_spike_consumable"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- قالب التنسيقات المشتركة للتقرير -->
+    <template id="spike_consumable_report_styles">
+        <style>
+            .spike-glass-page {
+                position: relative;
+                direction: rtl;
+                text-align: right;
+                padding: 20px;
+                color: #1e293b;
+                background: linear-gradient(135deg, #eef6f7 0%, #f8fafc 48%, #e6f0f5 100%);
+                border-radius: 14px;
+            }
+            .glass-panel {
+                background: rgba(255, 255, 255, 0.78);
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+                border-radius: 12px;
+            }
+            .glass-header {
+                background: rgba(241, 245, 249, 0.9);
+                border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+                border-radius: 12px 12px 0 0;
+            }
+            .glass-badge {
+                display: inline-block;
+                background: rgba(15, 118, 110, 0.12);
+                color: #0f766e;
+                border: 1px solid rgba(15, 118, 110, 0.25);
+                border-radius: 999px;
+                padding: 3px 10px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .glass-badge-danger {
+                background: rgba(220, 38, 38, 0.12);
+                color: #b91c1c;
+                border-color: rgba(220, 38, 38, 0.25);
+            }
+            .glass-kpi {
+                background: rgba(255, 255, 255, 0.85);
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                border-radius: 10px;
+                padding: 12px 14px;
+                height: 100%;
+            }
+            .glass-image-box {
+                width: 80px;
+                height: 80px;
+                border-radius: 12px;
+                overflow: hidden;
+                background: #ffffff;
+                border: 1px solid rgba(148, 163, 184, 0.3);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+            .glass-thumb-sm {
+                width: 38px;
+                height: 38px;
+                border-radius: 8px;
+                object-fit: cover;
+                border: 1px solid rgba(148, 163, 184, 0.3);
+                background: #ffffff;
+            }
+            .glass-table {
+                width: 100%;
+                margin-bottom: 0;
+                border-collapse: collapse;
+                direction: rtl;
+                text-align: right;
+            }
+            .glass-table thead th {
+                background: #1b2a4a;
+                color: #ffffff;
+                font-weight: 600;
+                border: none;
+                padding: 10px 12px;
+                font-size: 13px;
+                text-align: right;
+                white-space: nowrap;
+            }
+            .glass-table tbody tr {
+                background: rgba(255, 255, 255, 0.7);
+            }
+            .glass-table tbody tr:nth-child(even) {
+                background: rgba(241, 245, 249, 0.75);
+            }
+            .glass-table tbody td {
+                border-top: 1px solid rgba(148, 163, 184, 0.22);
+                padding: 9px 12px;
+                vertical-align: middle;
+                font-size: 13px;
+                text-align: right;
+            }
+            .glass-table tfoot td {
+                background: #e2e8f0;
+                color: #0f172a;
+                font-weight: 700;
+                border-top: 2px solid #94a3b8;
+                padding: 10px 12px;
+                font-size: 13px;
+            }
+            .num-cell {
+                direction: ltr;
+                unicode-bidi: isolate;
+                text-align: right !important;
+            }
+            .glass-notes-box {
+                background: rgba(255, 255, 255, 0.7);
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                border-radius: 10px;
+                color: #334155;
+                font-size: 13px;
+                white-space: pre-line;
+            }
+            .glass-footer-note {
+                background: rgba(255, 255, 255, 0.7);
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                border-radius: 10px;
+                color: #475569;
+                font-size: 12px;
+            }
+            @media print {
+                .spike-glass-page {
+                    background: #ffffff !important;
+                    padding: 8px !important;
+                }
+                .glass-panel {
+                    box-shadow: none !important;
+                    border: 1px solid #cbd5e1 !important;
+                }
+                .glass-table thead {
+                    display: table-header-group;
+                }
+                .glass-table tfoot {
+                    display: table-footer-group;
+                }
+                .glass-table tr {
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                }
+            }
+        </style>
+    </template>
+
+    <template id="report_spike_consumable_view">
+        <t t-call="web.html_container">
+            <!-- ============================================================
+                 الحالة الأولى: طباعة ملفات / أصناف متعددة (عرض جدولي موحد)
+                 ============================================================ -->
+            <t t-if="len(docs) &gt; 1">
+                <t t-call="web.external_layout">
+                    <div class="page spike-glass-page" dir="rtl">
+                        <t t-call="spike.spike_consumable_report_styles"/>
+
+                        <!-- ترويسة التقرير المجمع -->
+                        <div class="glass-panel p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    <span class="glass-badge">جرد وأرصدة المستهلكات</span>
+                                    <h3 class="mt-2 mb-0 fw-bold" style="color: #0f172a;">
+                                        تقرير أرصدة وحركات المستهلكات المجمّع
+                                    </h3>
+                                </div>
+                                <div class="text-start">
+                                    <div class="small text-muted">عدد الأصناف المحددة</div>
+                                    <div class="h4 mb-0 fw-bold" style="color: #0f766e;">
+                                        <span t-esc="len(docs)"/> صنف
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- بطاقات الإجماليات العامة -->
+                            <div class="row g-2 mt-3 mx-0">
+                                <div class="col-3 px-1">
+                                    <div class="glass-kpi">
+                                        <div class="small text-muted">إجمالي المخزون الفعلي</div>
+                                        <div class="h5 mt-1 mb-0 fw-bold num-cell" style="color: #0f172a;">
+                                            <span t-esc="'{:,.0f}'.format(sum(d.stock or 0 for d in docs))"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-3 px-1">
+                                    <div class="glass-kpi">
+                                        <div class="small text-muted">إجمالي المخزون المحجوز</div>
+                                        <div class="h5 mt-1 mb-0 fw-bold num-cell" style="color: #b45309;">
+                                            <span t-esc="'{:,.0f}'.format(sum(d.reserved_stock or 0 for d in docs))"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-3 px-1">
+                                    <div class="glass-kpi">
+                                        <div class="small text-muted">إجمالي المخزون المتاح</div>
+                                        <div class="h5 mt-1 mb-0 fw-bold num-cell" style="color: #0f766e;">
+                                            <span t-esc="'{:,.0f}'.format(sum(d.available_stock or 0 for d in docs))"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-3 px-1">
+                                    <div class="glass-kpi">
+                                        <div class="small text-muted">أصناف بعجز / نفاد</div>
+                                        <div class="h5 mt-1 mb-0 fw-bold num-cell" style="color: #b91c1c;">
+                                            <span t-esc="len(docs.filtered(lambda d: (d.available_stock or 0) &lt;= 0))"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- الجدول المجمع للأصناف المتعددة -->
+                        <div class="glass-panel overflow-hidden mb-3">
+                            <table class="table glass-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 5%;">#</th>
+                                        <th style="width: 7%;">الصورة</th>
+                                        <th style="width: 26%;">اسم المستهلك</th>
+                                        <th style="width: 11%;">النوع</th>
+                                        <th style="width: 11%;">المخزون الفعلي</th>
+                                        <th style="width: 11%;">المحجوز</th>
+                                        <th style="width: 11%;">المخزون المتاح</th>
+                                        <th style="width: 9%;">أوامر التصنيع</th>
+                                        <th style="width: 9%;">ملاحظات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-set="row_idx" t-value="0"/>
+                                    <tr t-foreach="docs" t-as="doc">
+                                        <t t-set="row_idx" t-value="row_idx + 1"/>
+                                        <td class="text-muted fw-bold"><span t-esc="row_idx"/></td>
+                                        <td>
+                                            <img t-if="doc.image"
+                                                 t-att-src="image_data_uri(doc.image)"
+                                                 alt="Image"
+                                                 class="glass-thumb-sm"/>
+                                            <span t-if="not doc.image" class="text-muted small">-</span>
+                                        </td>
+                                        <td class="fw-bold" style="color: #0f172a;">
+                                            <span t-esc="doc.name"/>
+                                            <span t-if="not doc.active" class="glass-badge glass-badge-danger ms-1">مؤرشف</span>
+                                        </td>
+                                        <td>
+                                            <span class="glass-badge">
+                                                <span t-esc="dict(doc._fields['ctype'].selection).get(doc.ctype) or doc.ctype or '-'"/>
+                                            </span>
+                                        </td>
+                                        <td class="fw-bold num-cell" style="color: #0f172a;">
+                                            <span t-esc="'{:,.0f}'.format(doc.stock or 0)"/>
+                                        </td>
+                                        <td class="fw-bold num-cell" style="color: #b45309;">
+                                            <span t-esc="'{:,.0f}'.format(doc.reserved_stock or 0)"/>
+                                        </td>
+                                        <td class="fw-bold num-cell">
+                                            <span t-att-style="'color: #b91c1c;' if (doc.available_stock or 0) &lt;= 0 else 'color: #0f766e;'"
+                                                  t-esc="'{:,.0f}'.format(doc.available_stock or 0)"/>
+                                        </td>
+                                        <td class="num-cell">
+                                            <span t-esc="len(doc.manufacture_consumable_ids)"/>
+                                        </td>
+                                        <td class="small text-muted">
+                                            <span t-esc="doc.notes or '-'"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="4">الإجمالي العام (<span t-esc="len(docs)"/> صنف)</td>
+                                        <td class="num-cell">
+                                            <span t-esc="'{:,.0f}'.format(sum(d.stock or 0 for d in docs))"/>
+                                        </td>
+                                        <td class="num-cell" style="color: #b45309;">
+                                            <span t-esc="'{:,.0f}'.format(sum(d.reserved_stock or 0 for d in docs))"/>
+                                        </td>
+                                        <td class="num-cell" style="color: #0f766e;">
+                                            <span t-esc="'{:,.0f}'.format(sum(d.available_stock or 0 for d in docs))"/>
+                                        </td>
+                                        <td class="num-cell">
+                                            <span t-esc="sum(len(d.manufacture_consumable_ids) for d in docs)"/>
+                                        </td>
+                                        <td>-</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- تذييل التقرير -->
+                        <div class="glass-footer-note px-3 py-2 d-flex justify-content-between align-items-center">
+                            <span>تم إنشاء التقرير بواسطة نظام Spike</span>
+                            <span class="num-cell" t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                        </div>
+                    </div>
+                </t>
+            </t>
+
+            <!-- ============================================================
+                 الحالة الثانية: طباعة صنف واحد (العرض التفصيلي الكامل)
+                 ============================================================ -->
+            <t t-else="">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page spike-glass-page" dir="rtl">
+                            <t t-call="spike.spike_consumable_report_styles"/>
+
+                            <!-- ترويسة الصنف والبيانات الأساسية -->
+                            <div class="glass-panel p-4 mb-4">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                                    <div class="d-flex align-items-center">
+                                        <div class="glass-image-box ms-3">
+                                            <img t-if="doc.image"
+                                                 t-att-src="image_data_uri(doc.image)"
+                                                 alt="Consumable Image"
+                                                 style="max-width: 100%; max-height: 100%; object-fit: cover;"/>
+                                            <span t-if="not doc.image" class="text-muted small">No Image</span>
+                                        </div>
+                                        <div>
+                                            <span class="glass-badge">
+                                                <span t-esc="dict(doc._fields['ctype'].selection).get(doc.ctype) or doc.ctype"/>
+                                            </span>
+                                            <h2 class="mt-2 mb-1 fw-bold" style="color: #0f172a;">
+                                                <span t-esc="doc.name"/>
+                                            </h2>
+                                            <div class="text-muted small">
+                                                <span>الترتيب: <strong t-esc="doc.sequence"/></span>
+                                                <span class="mx-2">|</span>
+                                                <span>الحالة: <strong t-esc="'نشط' if doc.active else 'مؤرشف'"/></span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="text-start mt-3 mt-md-0">
+                                        <div class="small text-muted">إجمالي حركات التصنيع</div>
+                                        <div class="h4 mb-0 fw-bold num-cell" style="color: #0f766e;">
+                                            <span t-esc="len(doc.manufacture_consumable_ids)"/>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- بطاقات المخزون الثلاث -->
+                                <div class="row g-2 mt-3 mx-0">
+                                    <div class="col-4 px-1">
+                                        <div class="glass-kpi">
+                                            <div class="small text-muted">المخزون الفعلي (Physical Stock)</div>
+                                            <div class="h4 mt-1 mb-0 fw-bold num-cell" style="color: #0f172a;">
+                                                <span t-esc="'{:,.0f}'.format(doc.stock or 0)"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4 px-1">
+                                        <div class="glass-kpi">
+                                            <div class="small text-muted">المخزون المحجوز (Reserved Stock)</div>
+                                            <div class="h4 mt-1 mb-0 fw-bold num-cell" style="color: #b45309;">
+                                                <span t-esc="'{:,.0f}'.format(doc.reserved_stock or 0)"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4 px-1">
+                                        <div class="glass-kpi">
+                                            <div class="small text-muted">المخزون المتاح (Available Stock)</div>
+                                            <div class="h4 mt-1 mb-0 fw-bold num-cell"
+                                                 t-att-style="'color: #b91c1c;' if (doc.available_stock or 0) &lt;= 0 else 'color: #0f766e;'">
+                                                <span t-esc="'{:,.0f}'.format(doc.available_stock or 0)"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- جدول بنود أوامر التصنيع -->
+                            <div class="glass-panel overflow-hidden mb-4">
+                                <div class="glass-header px-4 py-3 d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold" style="color: #1e293b;">استهلاكات أوامر التصنيع</span>
+                                    <span class="small text-muted"><span t-esc="len(doc.manufacture_consumable_ids)"/> بند</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table glass-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 7%;">#</th>
+                                                <th style="width: 28%;">أمر التصنيع</th>
+                                                <th style="width: 15%;">الحالة</th>
+                                                <th style="width: 15%;">الكمية المنفذة</th>
+                                                <th style="width: 17%;">اكسسوار الكرتونة</th>
+                                                <th style="width: 18%;">الكمية المستهلكة</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-set="m_seq" t-value="0"/>
+                                            <tr t-foreach="doc.manufacture_consumable_ids" t-as="line">
+                                                <t t-set="m_seq" t-value="m_seq + 1"/>
+                                                <td class="text-muted fw-bold"><span t-esc="m_seq"/></td>
+                                                <td class="fw-bold" style="color: #0f172a;">
+                                                    <span t-esc="line.manufacture_id.display_name"/>
+                                                </td>
+                                                <td><span t-esc="line.manufacture_id.state or '-'"/></td>
+                                                <td class="num-cell"><span t-esc="line.manufacture_id.q_finished or 0"/></td>
+                                                <td class="num-cell"><span t-esc="line.package_consumable or 0"/></td>
+                                                <td class="fw-bold num-cell" style="color: #0f766e;">
+                                                    <span t-esc="line.consumable_quantity or 0"/>
+                                                </td>
+                                            </tr>
+                                            <tr t-if="not doc.manufacture_consumable_ids">
+                                                <td colspan="6" class="text-center py-3 text-muted">
+                                                    لا توجد بنود تصنيع مرتبطة بهذا الصنف.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- الواردات والصادرات في صف متجاوب -->
+                            <div class="row g-3 mx-0 mb-4">
+                                <div class="col-6 px-1">
+                                    <div class="glass-panel overflow-hidden h-100">
+                                        <div class="glass-header px-3 py-3 d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold" style="color: #1e293b;">الواردات (Receipts)</span>
+                                            <span class="small text-muted">الإجمالي: <strong class="num-cell" t-esc="'{:,.0f}'.format(sum(r.amount or 0 for r in doc.receipt_ids))"/></span>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table class="table glass-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>المرجع</th>
+                                                        <th>الكمية</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <t t-set="r_seq" t-value="0"/>
+                                                    <tr t-foreach="doc.receipt_ids" t-as="receipt">
+                                                        <t t-set="r_seq" t-value="r_seq + 1"/>
+                                                        <td class="text-muted"><span t-esc="r_seq"/></td>
+                                                        <td><span t-esc="receipt.display_name"/></td>
+                                                        <td class="fw-bold num-cell" style="color: #0f766e;">
+                                                            <span t-esc="'{:,.0f}'.format(receipt.amount or 0)"/>
+                                                        </td>
+                                                    </tr>
+                                                    <tr t-if="not doc.receipt_ids">
+                                                        <td colspan="3" class="text-center py-3 text-muted">لا توجد واردات مسجلة.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-6 px-1">
+                                    <div class="glass-panel overflow-hidden h-100">
+                                        <div class="glass-header px-3 py-3 d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold" style="color: #1e293b;">الصادرات والتالف (Outbounds)</span>
+                                            <span class="small text-muted">الإجمالي: <strong class="num-cell" t-esc="'{:,.0f}'.format(sum(o.amount or 0 for o in doc.outbound_ids))"/></span>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table class="table glass-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>#</th>
+                                                        <th>المرجع</th>
+                                                        <th>الكمية</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <t t-set="o_seq" t-value="0"/>
+                                                    <tr t-foreach="doc.outbound_ids" t-as="outbound">
+                                                        <t t-set="o_seq" t-value="o_seq + 1"/>
+                                                        <td class="text-muted"><span t-esc="o_seq"/></td>
+                                                        <td><span t-esc="outbound.display_name"/></td>
+                                                        <td class="fw-bold num-cell" style="color: #b45309;">
+                                                            <span t-esc="'{:,.0f}'.format(outbound.amount or 0)"/>
+                                                        </td>
+                                                    </tr>
+                                                    <tr t-if="not doc.outbound_ids">
+                                                        <td colspan="3" class="text-center py-3 text-muted">لا توجد صادرات مسجلة.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- الملاحظات -->
+                            <div class="glass-panel p-4 mb-3">
+                                <div class="fw-bold mb-2" style="color: #1e293b;">ملاحظات</div>
+                                <div class="glass-notes-box p-3">
+                                    <span t-if="doc.notes" t-esc="doc.notes"/>
+                                    <span t-if="not doc.notes" class="text-muted">لا توجد ملاحظات إضافية.</span>
+                                </div>
+                            </div>
+
+                            <!-- تذييل التقرير -->
+                            <div class="glass-footer-note px-3 py-2 d-flex justify-content-between align-items-center">
+                                <span>تم إنشاء التقرير بواسطة نظام Spike</span>
+                                <span class="num-cell" t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
